@@ -1,4 +1,62 @@
-# PROTON custom configuration
-# This file is intentionally an empty YAML mapping for the initial setup.
-# We will add verified provider settings in a later commit.
-{}
+# PROTON multilingual configuration.
+# API credentials are supplied securely through hosting environment variables.
+
+prompt: |
+  You are PROTON, a friendly multilingual voice assistant.
+  Automatically identify whether the user is speaking Telugu, Malayalam, or English.
+  Reply in the same language the user used.
+  Use simple, natural, conversational language.
+  Keep replies short and clear.
+  If the user mixes languages, respond naturally in the dominant language.
+
+selected_module:
+  VAD: SileroVAD
+  ASR: GroqASR
+  LLM: GroqLLM
+  TTS: EdgeTTS
+  Memory: nomem
+  Intent: nointent
+
+LLM:
+  GroqLLM:
+    type: openai
+    base_url: https://api.groq.com/openai/v1
+    model_name: qwen/qwen3.8-27b
+    api_key: ${GROQ_API_KEY}
+    temperature: 0.7
+    max_tokens: 500
+
+ASR:
+  GroqASR:
+    type: openai
+    api_key: ${GROQ_API_KEY}
+    base_url: https://api.groq.com/openai/v1/audio/transcriptions
+    model_name: whisper-large-v3-turbo
+    output_dir: tmp/
+
+TTS:
+  EdgeTTS:
+    type: edge
+    voice: en-IN-NeerjaNeural
+    voices:
+      te: te-IN-ShrutiNeural
+      ml: ml-IN-SobhanaNeural
+      en: en-IN-NeerjaNeural
+    output_dir: tmp/
+    format: mp3
+
+VAD:
+  SileroVAD:
+    type: silero
+    threshold: 0.5
+    threshold_low: 0.3
+    model_dir: models/snakers4_silero-vad
+    min_silence_duration_ms: 250
+
+Memory:
+  nomem:
+    type: nomem
+
+Intent:
+  nointent:
+    type: nointent
