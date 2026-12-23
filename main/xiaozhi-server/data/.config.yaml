@@ -1,5 +1,13 @@
 # PROTON multilingual configuration.
-# API credentials are supplied securely through hosting environment variables.
+# Keep API keys in the hosting provider's Environment settings.
+
+server:
+  ip: 0.0.0.0
+  # Render provides the public port through the PORT environment variable.
+  # WebSocket server also answers ordinary HTTP health-check requests.
+  port: ${PORT}
+  # Disable the separate OTA/vision HTTP listener; Render exposes one port.
+  http_port: 0
 
 prompt: |
   You are PROTON, a friendly multilingual voice assistant.
