@@ -62,8 +62,9 @@ async def main():
     
     config["server"]["auth_key"] = auth_key
 
-    # 添加 stdin 监控任务
-    stdin_task = asyncio.create_task(monitor_stdin())
+    # Render and other hosted services may not provide an interactive stdin.
+    # Only start the console input task when a real terminal is attached.
+    stdin_task = asyncio.create_task(monitor_stdin()) if sys.stdin.isatty() else None
 
     # 预热唤醒词音频编码缓存，让首条连接就命中
     asyncio.create_task(preheat_wakeup_audio_cache())
@@ -135,14 +136,15 @@ async def main():
         await gc_manager.stop()
 
         # 取消所有任务（关键修复点）
-        stdin_task.cancel()
+        if stdin_task is not None:
+            stdin_task.cancel()
         ws_task.cancel()
         if ota_task:
             ota_task.cancel()
 
         # 等待任务终止（必须加超时）
         await asyncio.wait(
-            [stdin_task, ws_task, ota_task] if ota_task else [stdin_task, ws_task],
+            ([stdin_task] if stdin_task is not None else []) + [ws_task, ota_task],
             timeout=3.0,
             return_when=asyncio.ALL_COMPLETED,
         )
