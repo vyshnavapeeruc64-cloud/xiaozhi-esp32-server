@@ -3,11 +3,10 @@
 
 server:
   ip: 0.0.0.0
-  # Render assigns PORT separately to each service; app.py selects the active listener.
-  port: ${PORT}
-  http_port: 0
-  # Set this in BOTH Render services to the public WebSocket service URL,
-  # including /xiaozhi/v1/ (for example: wss://your-ws-service.onrender.com/xiaozhi/v1/).
+  # Internal listeners; the single public Render port is handled by Nginx.
+  port: 8000
+  http_port: 8003
+  # Set to the public Render URL including /xiaozhi/v1/.
   websocket: ${WS_PUBLIC_URL}
 
 prompt: |
