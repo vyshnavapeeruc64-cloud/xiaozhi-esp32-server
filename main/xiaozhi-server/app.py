@@ -89,26 +89,30 @@ async def main():
     gc_manager = get_gc_manager(interval_seconds=300)
     await gc_manager.start()
 
-    # 启动 WebSocket 服务器
-    ws_server = WebSocketServer(config)
-    ws_task = asyncio.create_task(ws_server.start())
-    # 启动 Simple http 服务器
-    ota_server = SimpleHttpServer(config)
-    ota_task = asyncio.create_task(ota_server.start())
+    # Start only the listener assigned to this Render service.
+    ws_task = None
+    ota_task = None
+    if service_mode != "http":
+        ws_server = WebSocketServer(config)
+        ws_task = asyncio.create_task(ws_server.start())
+    if service_mode != "websocket":
+        ota_server = SimpleHttpServer(config)
+        ota_task = asyncio.create_task(ota_server.start())
 
     read_config_from_api = config.get("read_config_from_api", False)
     port = int(config["server"].get("http_port", 8003))
-    if not read_config_from_api:
+    if ota_task is not None:
+        if not read_config_from_api:
+            logger.bind(tag=TAG).info(
+                "OTA接口是\t\thttp://{}:{}/xiaozhi/ota/",
+                get_local_ip(),
+                port,
+            )
         logger.bind(tag=TAG).info(
-            "OTA接口是\t\thttp://{}:{}/xiaozhi/ota/",
+            "视觉分析接口是\t\thttp://{}:{}/mcp/vision/explain",
             get_local_ip(),
             port,
         )
-    logger.bind(tag=TAG).info(
-        "视觉分析接口是\thttp://{}:{}/mcp/vision/explain",
-        get_local_ip(),
-        port,
-    )
     mcp_endpoint = config.get("mcp_endpoint", None)
     if mcp_endpoint is not None and "你" not in mcp_endpoint:
         # 校验MCP接入点格式
@@ -121,27 +125,22 @@ async def main():
             logger.bind(tag=TAG).error("mcp接入点不符合规范")
             config["mcp_endpoint"] = "你的接入点 websocket地址"
 
-    # 获取WebSocket配置，使用安全的默认值
-    websocket_port = 8000
-    server_config = config.get("server", {})
-    if isinstance(server_config, dict):
-        websocket_port = int(server_config.get("port", 8000))
-
-    logger.bind(tag=TAG).info(
-        "Websocket地址是\tws://{}:{}/xiaozhi/v1/",
-        get_local_ip(),
-        websocket_port,
-    )
-
-    logger.bind(tag=TAG).info(
-        "=======上面的地址是websocket协议地址，请勿用浏览器访问======="
-    )
-    logger.bind(tag=TAG).info(
-        "如想测试websocket请打开main/test-voice/test_page.html交互测试"
-    )
-    logger.bind(tag=TAG).info(
-        "=============================================================\n"
-    )
+    if ws_task is not None:
+        websocket_port = int(config["server"].get("port", 8000))
+        logger.bind(tag=TAG).info(
+            "Websocket地址是\tws://{}:{}/xiaozhi/v1/",
+            get_local_ip(),
+            websocket_port,
+        )
+        logger.bind(tag=TAG).info(
+            "=======上面的地址是websocket协议地址，请勿用浏览器访问======="
+        )
+        logger.bind(tag=TAG).info(
+            "如想测试websocket请打开main/test-voice语音测试页面"
+        )
+        logger.bind(tag=TAG).info(
+            "=============================================================\n"
+        )
 
     try:
         await wait_for_exit()  # 阻塞直到收到退出信号
