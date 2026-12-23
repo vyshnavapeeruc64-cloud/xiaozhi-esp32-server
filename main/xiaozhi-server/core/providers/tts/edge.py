@@ -14,10 +14,9 @@ class TTSProvider(TTSProviderBase):
 
     def __init__(self, config, delete_audio_file):
         super().__init__(config, delete_audio_file)
-        if config.get("private_voice"):
-            self.voice = config.get("private_voice")
-        else:
-            self.voice = config.get("voice")
+        self.private_voice = config.get("private_voice")
+        self.voice = self.private_voice or config.get("voice")
+        self.voices = config.get("voices", {}) or {}
         self.audio_file_type = config.get("format", "mp3")
 
         volume = config.get("volume", "50")
@@ -36,6 +35,17 @@ class TTSProvider(TTSProviderBase):
         self.edge_volume = f"{self.volume:+}%"
         self.edge_pitch = f"{self.pitch_rate:+}Hz"
 
+
+    def _select_voice(self, text):
+        """Select a voice by the Unicode script of the generated response."""
+        if self.private_voice or not self.voices:
+            return self.voice
+        if any("\\u0D00" <= char <= "\\u0D7F" for char in text):
+            return self.voices.get("ml", self.voice)
+        if any("\\u0C00" <= char <= "\\u0C7F" for char in text):
+            return self.voices.get("te", self.voice)
+        return self.voices.get("en", self.voice)
+
     def generate_filename(self, extension=".mp3"):
         return os.path.join(
             self.output_file,
@@ -46,7 +56,7 @@ class TTSProvider(TTSProviderBase):
         try:
             communicate = edge_tts.Communicate(
                 text,
-                voice=self.voice,
+                voice=self._select_voice(text),
                 rate=self.edge_rate,
                 volume=self.edge_volume,
                 pitch=self.edge_pitch,
