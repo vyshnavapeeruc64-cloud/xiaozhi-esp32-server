@@ -40,9 +40,9 @@ class TTSProvider(TTSProviderBase):
         """Select a voice by the Unicode script of the generated response."""
         if self.private_voice or not self.voices:
             return self.voice
-        if any("\\u0D00" <= char <= "\\u0D7F" for char in text):
+        if any(chr(0x0D00) <= char <= chr(0x0D7F) for char in text):
             return self.voices.get("ml", self.voice)
-        if any("\\u0C00" <= char <= "\\u0C7F" for char in text):
+        if any(chr(0x0C00) <= char <= chr(0x0C7F) for char in text):
             return self.voices.get("te", self.voice)
         return self.voices.get("en", self.voice)
 
