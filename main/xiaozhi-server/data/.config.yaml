@@ -1,0 +1,4 @@
+# PROTON custom configuration
+# This file is intentionally an empty YAML mapping for the initial setup.
+# We will add verified provider settings in a later commit.
+{}
