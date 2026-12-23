@@ -36,7 +36,6 @@ from core.utils.dialogue import Message, Dialogue
 from core.providers.asr.dto.dto import InterfaceType
 from core.handle.textHandle import handleTextMessage
 from core.handle.sendAudioHandle import send_tts_message
-from core.providers.tools.unified_tool_handler import UnifiedToolHandler
 from plugins_func.loadplugins import auto_import_modules
 from plugins_func.register import Action, ActionResponse, all_function_registry, module_func_map
 from core.auth import AuthenticationError
@@ -57,8 +56,6 @@ PENDING_AUDIO_MAX_BYTES = 15 * 32000
 
 # ASR 未能加载时下发给设备的提示
 ASR_UNAVAILABLE_NOTICE = "语音识别暂不可用，请查看服务端日志"
-
-auto_import_modules("plugins_func.functions")
 
 
 class TTSException(RuntimeError):
@@ -1164,6 +1161,8 @@ class ConnectionHandler:
         ]["type"]
         if self.intent_type == "function_call" or self.intent_type == "intent_llm":
             self.load_function_plugin = True
+            # Load optional tool plugins only when this connection enables them.
+            auto_import_modules("plugins_func.functions")
         """初始化意图识别模块"""
         # 获取意图识别配置
         intent_config = self.config["Intent"]
@@ -1198,7 +1197,8 @@ class ConnectionHandler:
                 self.intent.set_llm(self.llm)
                 self.logger.bind(tag=TAG).info("使用主LLM作为意图识别模型")
 
-        """加载统一工具处理器"""
+        """加载统一工具处理器 only when tool-based intent is enabled."""
+        from core.providers.tools.unified_tool_handler import UnifiedToolHandler
         self.func_handler = UnifiedToolHandler(self)
 
         # 异步初始化工具处理器
