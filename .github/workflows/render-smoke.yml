@@ -49,6 +49,8 @@ jobs:
               assert config["selected_module"]["ASR"] == "GroqASR"
               assert config["selected_module"]["LLM"] == "GroqLLM"
               assert config["selected_module"]["VAD"] == "SileroVAD"
+              # app.py normally creates the runtime auth key before server construction.
+              config["server"]["auth_key"] = "render-smoke-test-only"
               WebSocketServer(config)
               SimpleHttpServer(config)
 
