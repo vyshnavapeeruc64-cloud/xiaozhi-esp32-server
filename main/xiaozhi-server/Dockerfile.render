@@ -4,7 +4,7 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends ffmpeg libopus0 && \
+    apt-get install -y --no-install-recommends ffmpeg libopus0 nginx gettext-base && \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -14,5 +14,8 @@ RUN pip install --no-cache-dir --upgrade pip setuptools wheel && \
     pip install --no-cache-dir -r requirements-render.txt
 
 COPY . .
+COPY nginx-render.conf.template /etc/nginx/templates/default.conf.template
 
-CMD ["python", "app.py"]
+RUN chmod +x /app/start-render.sh
+
+CMD ["bash", "/app/start-render.sh"]
