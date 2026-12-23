@@ -1,4 +1,5 @@
 import os
+import re
 import asyncio
 import yaml
 from collections.abc import Mapping
@@ -23,6 +24,29 @@ def read_config(config_path):
     return config
 
 
+def expand_env_vars(value):
+    """Recursively resolve ${NAME} placeholders from environment variables."""
+    if isinstance(value, dict):
+        return {key: expand_env_vars(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [expand_env_vars(item) for item in value]
+    if isinstance(value, str):
+        pattern = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
+
+        def replace(match):
+            name = match.group(1)
+            result = os.environ.get(name)
+            if not result:
+                raise RuntimeError(
+                    f"Required environment variable {name} is not set. "
+                    "Add it in your hosting provider's Environment settings."
+                )
+            return result
+
+        return pattern.sub(replace, value)
+    return value
+
+
 async def load_config():
     """加载配置文件"""
     from core.utils.cache.manager import cache_manager, CacheType
@@ -44,6 +68,9 @@ async def load_config():
     else:
         # 合并配置
         config = merge_configs(default_config, custom_config)
+    # Resolve secrets after merging defaults and custom settings.
+    config = expand_env_vars(config)
+
     # 初始化目录
     ensure_directories(config)
 
