@@ -1,3 +1,4 @@
+import os
 import sys
 import uuid
 import signal
@@ -47,6 +48,21 @@ async def monitor_stdin():
 async def main():
     check_ffmpeg_installed()
     config = await load_config()
+
+    # Render exposes one public port per Web Service. Run the WebSocket and
+    # OTA/HTTP listeners as separate services when SERVICE_MODE is set.
+    service_mode = os.environ.get("SERVICE_MODE", "all").strip().lower()
+    if service_mode not in ("all", "websocket", "http"):
+        raise ValueError("SERVICE_MODE must be all, websocket, or http")
+    render_port = int(os.environ.get("PORT", "0"))
+    if service_mode in ("websocket", "http") and render_port <= 0:
+        raise RuntimeError("Render PORT is missing or invalid")
+    if service_mode == "websocket":
+        config["server"]["port"] = render_port
+        config["server"]["http_port"] = 0
+    elif service_mode == "http":
+        config["server"]["port"] = 0
+        config["server"]["http_port"] = render_port
 
     # auth_key优先级：配置文件server.auth_key > manager-api.secret > 自动生成
     # auth_key用于jwt认证，比如视觉分析接口的jwt认证、ota接口的token生成与websocket认证
@@ -138,16 +154,17 @@ async def main():
         # 取消所有任务（关键修复点）
         if stdin_task is not None:
             stdin_task.cancel()
-        ws_task.cancel()
-        if ota_task:
-            ota_task.cancel()
+        tasks_to_stop = [task for task in (stdin_task, ws_task, ota_task) if task is not None]
+        for task in tasks_to_stop:
+            task.cancel()
 
         # 等待任务终止（必须加超时）
-        await asyncio.wait(
-            ([stdin_task] if stdin_task is not None else []) + [ws_task, ota_task],
-            timeout=3.0,
-            return_when=asyncio.ALL_COMPLETED,
-        )
+        if tasks_to_stop:
+            await asyncio.wait(
+                tasks_to_stop,
+                timeout=3.0,
+                return_when=asyncio.ALL_COMPLETED,
+            )
         print("服务器已关闭，程序退出。")
 
 
