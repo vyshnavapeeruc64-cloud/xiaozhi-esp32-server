@@ -3,11 +3,12 @@
 
 server:
   ip: 0.0.0.0
-  # Render provides the public port through the PORT environment variable.
-  # WebSocket server also answers ordinary HTTP health-check requests.
+  # Render assigns PORT separately to each service; app.py selects the active listener.
   port: ${PORT}
-  # Disable the separate OTA/vision HTTP listener; Render exposes one port.
   http_port: 0
+  # Set this in BOTH Render services to the public WebSocket service URL,
+  # including /xiaozhi/v1/ (for example: wss://your-ws-service.onrender.com/xiaozhi/v1/).
+  websocket: ${WS_PUBLIC_URL}
 
 prompt: |
   You are PROTON, a friendly multilingual voice assistant.
