@@ -112,13 +112,24 @@ async function sendOTA(otaUrl, config) {
             })
         });
 
-        if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+        const responseText = await res.text();
+        if (!res.ok) {
+            throw new Error(`HTTP ${res.status} ${res.statusText}: ${responseText.slice(0, 500)}`);
+        }
 
-        const result = await res.json();
-        otaStatusStyle(true)
-        return result; // 返回完整的响应数据
+        let result;
+        try {
+            result = JSON.parse(responseText);
+        } catch (parseError) {
+            throw new Error(`服务器返回的不是有效JSON: ${responseText.slice(0, 500)}`);
+        }
+
+        otaStatusStyle(true);
+        log('OTA响应成功，已收到服务器配置', 'success');
+        return result;
     } catch (err) {
-        otaStatusStyle(false)
-        return null; // 失败返回null
+        otaStatusStyle(false);
+        log(`OTA请求失败: ${err.message || err}`, 'error');
+        return null;
     }
 }
