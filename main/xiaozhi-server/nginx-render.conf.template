@@ -7,6 +7,16 @@ server {
     listen ${PORT};
     server_name _;
 
+    # Allow the browser test page to communicate with Proton.
+    add_header Access-Control-Allow-Origin "*" always;
+    add_header Access-Control-Allow-Methods "GET, POST, OPTIONS" always;
+    add_header Access-Control-Allow-Headers "Device-Id, Client-Id, Content-Type, Authorization, X-Requested-With" always;
+    add_header Access-Control-Max-Age 86400 always;
+
+    if ($request_method = OPTIONS) {
+        return 204;
+    }
+
     location = /healthz {
         default_type text/plain;
         return 200 "ok\n";
